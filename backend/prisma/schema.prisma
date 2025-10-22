@@ -1,0 +1,907 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// generator client {
+//   provider = "prisma-client-js"
+//   output   = "./../generated/prisma/client"
+// }
+
+// Enums
+enum Employeestatus {
+  Active
+  Inactive
+  Suspended
+}
+
+enum Rolestatus {
+  Active
+  Inactive
+}
+
+enum GenderOptions {
+  Male
+  Female
+}
+
+model Employees {
+  id                Int             @id @default(autoincrement())
+  uuid              String?         @unique
+  name              String?
+  email             String?         @unique
+  password          String?
+  phone_code        String?
+  phone_number      String?
+  gender            GenderOptions? // Define this enum separately if used
+  employee_status   Employeestatus? @default(Active)
+  reporting_head_id Int?
+  otp               String?
+  is_verified       Boolean?        @default(false)
+  role_id           Int?
+  otp_expiry        DateTime?
+  created_at        DateTime        @default(now())
+  updated_at        DateTime?
+  profile_pic_url   String?
+  profile_pic_path  String?
+
+  reporting_head_details       Employees?                     @relation("reporting_head", fields: [reporting_head_id], references: [id])
+  subordinate                  Employees[]                    @relation("reporting_head")
+  roledetails                  Roles?                         @relation("role", fields: [role_id], references: [id])
+  flatnotes                    Flatnotes[]
+  taskactivities               Taskactivities[]
+  flatfilemanager              Flatfilemanager[]
+  Customerfilemanager          Customerfilemanager[]
+  Customernotes                Customernotes[]
+  Customeractivities           Customeractivities[]
+  Customerflatupdateactivities Customerflatupdateactivities[]
+  Leadactivities               Leadsactivities[]
+  Leadsnotes                   Leadsnotes[]
+  Leadsfilemanager             Leadsfilemanager[]
+  assigned_leads               Leads[]                        @relation("LeadAssignedTo")
+  lead_transfers_from          Leadtransfer[]                 @relation("LeadTransferFrom")
+  lead_transfers_to            Leadtransfer[]                 @relation("LeadTransferTo")
+  lead_transfers_by            Leadtransfer[]                 @relation("LeadTransferBy")
+  added_leads                  Leads[]                        @relation("AddedByEmployee")
+  added_customer               Customers[]                    @relation("CustomerAddedByEmployee")
+  added_flat                   Flat[]                         @relation("FlatAddedByEmployee")
+  added_payment                Payments[]                     @relation("PaymentAddedByEmployee")
+
+  @@index([name], name: "employees_name_index")
+  @@index([phone_code, phone_number], name: "employees_phone_index")
+  @@map("employees")
+}
+
+model Roles {
+  id           Int         @id @default(autoincrement())
+  name         String?
+  default_role Boolean?    @default(false)
+  status       Rolestatus? @default(Active)
+  soft_delete  Boolean?    @default(false)
+  created_at   DateTime?   @default(now())
+  updated_at   DateTime?
+
+  userdetails Employees[] @relation("role")
+
+  @@index([name], name: "roles_name_index")
+  @@map("roles")
+}
+
+model Rolepermissions {
+  id          Int       @id @default(autoincrement())
+  role_id     Int?
+  permissions String?
+  created_at  DateTime? @default(now())
+  updated_at  DateTime?
+
+  @@index([role_id], name: "rolepermissions_role_id_index")
+  @@map("role_permissions")
+}
+
+enum CustomerStatus {
+  Active
+  Inactive
+  Suspended
+}
+
+enum Maritalstatus {
+  Single
+  Married
+}
+
+enum Powerofattorney {
+  Resident
+  NRI
+}
+
+enum Prefixes {
+  Mr
+  Mrs
+  Miss
+  Mx
+}
+
+model Customers {
+  id                                 Int              @id @default(autoincrement())
+  uuid                               String?          @unique
+  profile_pic_url                    String?
+  profile_pic_path                   String?
+  prefixes                           Prefixes?
+  first_name                         String?
+  last_name                          String?
+  email                              String?          @unique
+  email_2                            String?
+  phone_code                         String?
+  phone_number                       String?
+  gender                             GenderOptions?
+  landline_country_code              String?
+  landline_city_code                 String?
+  landline_number                    String?
+  date_of_birth                      DateTime?
+  father_name                        String?
+  spouse_prefixes                    Prefixes?
+  spouse_name                        String?
+  marital_status                     Maritalstatus?
+  number_of_children                 Int?
+  wedding_aniversary                 DateTime?
+  spouse_dob                         DateTime?
+  pan_card_no                        String?
+  aadhar_card_no                     String?
+  country_of_citizenship             Int?
+  country_of_residence               Int?
+  mother_tongue                      String?
+  name_of_poa                        String?
+  holder_poa                         Powerofattorney?
+  // address_of_correspondence          String?          
+  // correspondence_pincode             String?          
+  no_of_years_correspondence_address Int?
+  no_of_years_city                   Int?
+  // permanent_address                  String?          
+  // permanent_pincode                  String?          
+  have_you_owned_abode               Boolean?         @default(false)
+  if_owned_project_name              String?
+  source_of_lead                     String?
+  status                             CustomerStatus   @default(Active)
+  soft_delete                        Int              @default(0)
+  added_by_employee_id               Int?
+  created_at                         DateTime?        @default(now())
+  updated_at                         DateTime?
+
+  flats                          Flat[]
+  Profession                     Profession[]
+  country_of_citizenship_details Country?     @relation("CountryOfCitizenship", fields: [country_of_citizenship], references: [id])
+  country_of_residence_details   Country?     @relation("CountryOfResidence", fields: [country_of_residence], references: [id])
+  customer_added_by_employee     Employees?   @relation("CustomerAddedByEmployee", fields: [added_by_employee_id], references: [id])
+
+  payments            Payments[]
+  Customeraddress     Customeraddress[]
+  Customerfilemanager Customerfilemanager[] @relation("CustmerToFileManager")
+  Customernotes       Customernotes[]
+  Customerflat        Customerflat[]
+  Customeractivities  Customeractivities[]
+  Bookingstages       BookingStages[]
+
+  @@map("customers")
+}
+
+model Customerflat {
+  id                    Int       @id @default(autoincrement())
+  flat_id               Int?
+  customer_id           Int?
+  saleable_area_sq_ft   Int?
+  rate_per_sq_ft        Int?
+  discount              Float?
+  base_cost_unit        Int?
+  application_date      DateTime?
+  amenities             Float?
+  toatlcostofuint       Float?
+  gst                   Float?
+  costofunitwithtax     Float?
+  registrationcharge    Float?
+  maintenancecharge     Float?
+  documentaionfee       Float?
+  corpusfund            Float?
+  floor_rise_per_sq_ft  Float?
+  total_floor_rise      Float?
+  east_facing_per_sq_ft Float?
+  total_east_facing     Float?
+  corner_per_sq_ft      Float?
+  total_corner          Float?
+  grand_total           Float?
+  created_at            DateTime? @default(now())
+  updated_at            DateTime?
+
+  customer                     Customers?                     @relation(fields: [customer_id], references: [id])
+  flat                         Flat?                          @relation(fields: [flat_id], references: [id])
+  Customerflatupdateactivities Customerflatupdateactivities[]
+
+  @@map("customer_flat")
+}
+
+model Profession {
+  id                              Int     @id @default(autoincrement())
+  current_designation             String?
+  name_of_current_organization    String?
+  address_of_current_organization String?
+  no_of_years_work_experience     Float?
+  current_annual_income           Float?
+  customer_id                     Int?
+
+  customer_details Customers? @relation(fields: [customer_id], references: [id])
+
+  created_at DateTime  @default(now())
+  updated_at DateTime?
+
+  @@map("profession")
+}
+
+enum AddressType {
+  Permanent
+  Correspondence
+}
+
+model Customeraddress {
+  id           Int          @id @default(autoincrement())
+  customer_id  Int?
+  address_type AddressType?
+  address      String?
+  city         Int?
+  state        Int?
+  country      Int?
+  pincode      String?
+  created_at   DateTime     @default(now())
+  updated_at   DateTime?
+
+  customer_details     Customers? @relation(fields: [customer_id], references: [id])
+  city_to_customers    Cities?    @relation("CityToCustomers", fields: [city], references: [id])
+  state_to_customers   States?    @relation("StateToCustomers", fields: [state], references: [id])
+  country_to_customers Country?   @relation("CountryToCustomers", fields: [country], references: [id])
+
+  @@map("customer_address")
+}
+
+enum cities_status {
+  active
+  inactive
+}
+
+model Cities {
+  id             Int           @id @default(autoincrement())
+  name           String?
+  state_id       Int?
+  country_id     Int?
+  latitude       String?
+  longitude      String?
+  mobile         String?
+  status         cities_status @default(active)
+  city_meta_tags String
+  order_no       Int
+
+  city_to_customers Customeraddress[] @relation("CityToCustomers")
+  city_to_lead      Leadsaddress[]    @relation("CityToLead")
+
+  @@map("cities")
+}
+
+enum states_status {
+  active
+  inactive
+}
+
+model States {
+  id                 Int               @id @default(autoincrement())
+  name               String?
+  status             states_status     @default(active)
+  iso2               String?
+  country_id         Int?
+  state_to_customers Customeraddress[] @relation("StateToCustomers")
+  state_to_lead      Leadsaddress[]    @relation("StateToLead")
+
+  @@map("states")
+}
+
+model Country {
+  id                           Int               @id @default(autoincrement())
+  name                         String?
+  iso3                         String?
+  iso2                         String?
+  phone_code                   String?
+  currency                     String?
+  currency_symbol              String?
+  latitude                     Decimal?
+  longitude                    Decimal?
+  flag                         String?
+  timezone_name                String?
+  timezone_utc                 String?
+  created_at                   DateTime          @default(now())
+  updated_at                   DateTime?
+  country_of_citizenship       Customers[]       @relation("CountryOfCitizenship")
+  country_of_residence         Customers[]       @relation("CountryOfResidence")
+  country_to_customers         Customeraddress[] @relation("CountryToCustomers")
+  country_to_lead              Leadsaddress[]    @relation("CountryToLead")
+  Leads_country_of_citizenship Leads[]           @relation("CountryOfCitizenship")
+  Leads_country_of_residence   Leads[]           @relation("CountryOfResidence")
+
+  @@index([name], name: "country_name")
+  @@index([phone_code], name: "phone_code")
+  @@map("countries")
+}
+
+enum Flatstatus {
+  Sold
+  Unsold
+}
+
+enum FlatType {
+  Studio
+  OneBHK
+  OnePointFiveBHK
+  TwoBHK
+  TwoPointFiveBHK
+  ThreeBHK
+  ThreePointFiveBHK
+  FourBHK
+  FourPointFiveBHK
+  FiveBHK
+  Penthouse
+  Duplex
+}
+
+enum FacingDirection {
+  North
+  South
+  East
+  West
+  NorthEast
+  NorthWest
+  SouthEast
+  SouthWest
+}
+
+enum FurnishedStatus {
+  Furnished
+  SemiFurnished
+  Unfurnished
+}
+
+model Flat {
+  id                           Int              @id @default(autoincrement())
+  uuid                         String?          @unique
+  project_id                   Int?
+  flat_no                      String?
+  block_id                     Int?
+  floor_no                     String?
+  square_feet                  Decimal?
+  type                         FlatType?
+  facing                       FacingDirection?
+  east_face                    String?
+  west_face                    String?
+  north_face                   String?
+  south_face                   String?
+  bedrooms                     Int?
+  bathrooms                    Int?
+  balconies                    Int?
+  parking                      Decimal?
+  furnished_status             FurnishedStatus?
+  description                  String?
+  udl                          String?
+  group_owner_id               Int?
+  group_owner                  Groupowner?      @relation(fields: [group_owner_id], references: [id])
+  corner                       Boolean?         @default(false)
+  mortgage                     Boolean?         @default(false)
+  floor_rise                   Boolean?         @default(false)
+  deed_number                  String?
+  google_map_link              String?
+  status                       Flatstatus?      @default(Unsold)
+  flat_img_url                 String?
+  flat_img_path                String?
+  totalAmount                  Float?
+  paidAmount                   Float?           @default(0)
+  customer_id                  Int?
+  added_by_employee_id         Int?
+  word_agreement_template_path String?
+  word_agreement_template_url  String?
+  pdf_agreement_template_path  String?
+  pdf_agreement_template_url   String?
+  word_sale_deed_template_path String?
+  word_sale_deed_template_url  String?
+  pdf_sale_deed_template_path  String?
+  pdf_sale_deed_template_url   String?
+  created_at                   DateTime?        @default(now())
+  updated_at                   DateTime?
+
+  customer               Customers?        @relation(fields: [customer_id], references: [id])
+  block                  Block?            @relation(fields: [block_id], references: [id])
+  flat_added_by_employee Employees?        @relation("FlatAddedByEmployee", fields: [added_by_employee_id], references: [id])
+  payments               Payments[]
+  notes                  Flatnotes[]
+  taskactivities         Taskactivities[]
+  flatfilemanagerdetails Flatfilemanager[] @relation("FlatToFileManager")
+  Customerflat           Customerflat[]
+  Bookingstages          BookingStages[]
+
+  @@map("flats")
+}
+
+model Companyinfo {
+  id              Int       @id @default(autoincrement())
+  companyname     String?
+  address_one     String?
+  address_two     String?
+  city            String?
+  state           String?
+  country         String?
+  zipcode         String?
+  phone_code      String?
+  phone_number    String?
+  email           String?
+  white_logo_url  String?
+  white_logo_path String?
+  dark_logo_url   String?
+  dark_logo_path  String?
+  favicon_url     String?
+  favicon_path    String?
+  created_at      DateTime? @default(now())
+  updated_at      DateTime?
+
+  @@map("company_info")
+}
+
+model Project {
+  id              Int       @id @default(autoincrement())
+  uuid            String?   @unique
+  project_name    String?
+  project_address String?
+  created_at      DateTime? @default(now())
+  updated_at      DateTime?
+
+  blocks Block[]
+
+  @@map("project")
+}
+
+model Block {
+  id         Int       @id @default(autoincrement())
+  uuid       String?   @unique
+  block_name String?
+  project_id Int?
+  created_at DateTime? @default(now())
+  updated_at DateTime?
+
+  project Project? @relation(fields: [project_id], references: [id])
+  flats   Flat[]   @relation // New relation to Flat
+
+  @@map("blocks")
+}
+
+model Payments {
+  id                   Int       @id @default(autoincrement())
+  uuid                 String?   @unique
+  flat_id              Int?
+  customer_id          Int?
+  amount               Float?
+  payment_type         String?
+  payment_towards      String?
+  payment_method       String?
+  bank                 String?
+  payment_date         DateTime?
+  trasnaction_id       String?
+  receipt_path         String?
+  receipt_url          String?
+  comment              String?
+  added_by_employee_id Int?
+  created_at           DateTime  @default(now())
+  updated_at           DateTime?
+
+  flat                      Flat?      @relation(fields: [flat_id], references: [id])
+  customer                  Customers? @relation(fields: [customer_id], references: [id])
+  payment_added_by_employee Employees? @relation("PaymentAddedByEmployee", fields: [added_by_employee_id], references: [id])
+
+  @@map("payments")
+}
+
+model Parsedpayments {
+  id              Int       @id @default(autoincrement())
+  uuid            String?   @unique
+  amount          Float?
+  payment_type    String?
+  payment_towards String?
+  payment_method  String?
+  bank            String?
+  payment_date    DateTime?
+  transaction_id  String?
+  flat            String?
+  block           String?
+  comment         String?
+  created_at      DateTime  @default(now())
+  updated_at      DateTime?
+
+  @@map("parsedpayments")
+}
+
+model Flatnotes {
+  id           Int        @id @default(autoincrement())
+  flat_id      Int?
+  user_id      Int?
+  note_message String?
+  created_at   DateTime   @default(now())
+  updated_at   DateTime?
+  flat         Flat?      @relation(fields: [flat_id], references: [id])
+  user         Employees? @relation(fields: [user_id], references: [id])
+
+  @@map("flatnotes")
+}
+
+model Taskactivities {
+  id                  Int        @id @default(autoincrement())
+  flat_id             Int?
+  employee_id         Int?
+  ta_message          String?
+  created_at          DateTime?  @default(now())
+  updated_at          DateTime?
+  color_code          String?
+  employee_short_name String?
+  employeedetails     Employees? @relation(fields: [employee_id], references: [id])
+  taskdetails         Flat?      @relation(fields: [flat_id], references: [id])
+
+  @@map("taskactivities")
+}
+
+model Flatfilemanager {
+  id              Int        @id @default(autoincrement())
+  uuid            String?    @unique
+  name            String?
+  file_icon_type  String?
+  file_type       String?
+  file_size       Int?
+  file_path       String?
+  file_url        String?
+  parent_id       Int?
+  flat_id         Int?
+  added_by        Int?
+  created_at      DateTime   @default(now())
+  updated_at      DateTime
+  employeedetails Employees? @relation(fields: [added_by], references: [id])
+  flatdetails     Flat?      @relation("FlatToFileManager", fields: [flat_id], references: [id])
+
+  @@index([parent_id], name: "flatfilemanager_parent_id_index")
+  @@map("flatfilemanager")
+}
+
+model Customerfilemanager {
+  id              Int        @id @default(autoincrement())
+  uuid            String?    @unique
+  name            String?
+  file_icon_type  String?
+  file_type       String?
+  file_size       Int?
+  file_path       String?
+  file_url        String?
+  parent_id       Int?
+  customer_id     Int?
+  added_by        Int?
+  created_at      DateTime   @default(now())
+  updated_at      DateTime?
+  employeedetails Employees? @relation(fields: [added_by], references: [id])
+  customerdetails Customers? @relation("CustmerToFileManager", fields: [customer_id], references: [id])
+
+  @@index([parent_id], name: "customerfilemanager_parent_id_index")
+  @@map("customerfilemanager")
+}
+
+model Customernotes {
+  id           Int        @id @default(autoincrement())
+  customer_id  Int?
+  user_id      Int?
+  note_message String?
+  created_at   DateTime   @default(now())
+  updated_at   DateTime?
+  customers    Customers? @relation(fields: [customer_id], references: [id])
+  user         Employees? @relation(fields: [user_id], references: [id])
+
+  @@map("customernotes")
+}
+
+model Customeractivities {
+  id                  Int        @id @default(autoincrement())
+  customer_id         Int?
+  employee_id         Int?
+  ca_message          String?
+  created_at          DateTime?  @default(now())
+  updated_at          DateTime?
+  color_code          String?
+  employee_short_name String?
+  employeedetails     Employees? @relation(fields: [employee_id], references: [id])
+  customerdetails     Customers? @relation(fields: [customer_id], references: [id])
+
+  @@map("customeractivities")
+}
+
+model Columnstore {
+  id          Int     @id @default(autoincrement())
+  uuid        String? @unique
+  employee_id Int?
+  page_name   String?
+  columns     Json?
+
+  created_at DateTime? @default(now())
+  updated_at DateTime? @updatedAt
+
+  @@map("column_store")
+}
+
+model Backupdata {
+  id          Int       @id @default(autoincrement())
+  uuid        String?   @unique
+  backup_name String?
+  backup_path String?
+  created_at  DateTime? @default(now())
+  updated_at  DateTime?
+
+  @@map("backup_data")
+}
+
+enum BackupScheduleStatus {
+  twoMinutes
+  fiveMinutes
+  Daily
+  Weekly
+  Monthly
+}
+
+model Backupschedule {
+  id         Int                   @id @default(autoincrement())
+  schedule   BackupScheduleStatus?
+  created_at DateTime?             @default(now())
+  updated_at DateTime?
+
+  @@map("backup_schedule")
+}
+
+model Groupowner {
+  id         Int       @id @default(autoincrement())
+  uuid       String?   @unique
+  name       String?
+  isDefault  Boolean?  @default(false)
+  created_at DateTime  @default(now())
+  updated_at DateTime?
+
+  flats Flat[]
+
+  @@map("group_owner")
+}
+
+model Amenities {
+  id         Int       @id @default(autoincrement())
+  amount     Float?
+  flat_type  String?
+  created_at DateTime  @default(now())
+  updated_at DateTime?
+
+  @@map("amenities")
+}
+
+model Customerflatupdateactivities {
+  id              Int           @id @default(autoincrement())
+  employee_id     Int?
+  customerflat_id Int?
+  message         String?
+  updated_at      DateTime?
+  created_at      DateTime?     @default(now())
+  employeedetails Employees?    @relation(fields: [employee_id], references: [id])
+  customerflat    Customerflat? @relation(fields: [customerflat_id], references: [id])
+
+  @@map("customer_flat_update_activities")
+}
+
+model BookingStages {
+  id          Int       @id @default(autoincrement())
+  name        String?
+  flat_id     Int?
+  customer_id Int?
+  created_at  DateTime  @default(now())
+  updated_at  DateTime?
+
+  customerdetails Customers? @relation(fields: [customer_id], references: [id])
+  flatdetails     Flat?      @relation(fields: [flat_id], references: [id])
+
+  @@map("booking_stages")
+}
+
+model Leads {
+  id                                 Int              @id @default(autoincrement())
+  uuid                               String?          @unique
+  profile_pic_url                    String?
+  profile_pic_path                   String?
+  prefixes                           Prefixes?
+  full_name                          String?
+  email                              String?          @unique
+  email_2                            String?
+  phone_code                         String?
+  phone_number                       String?
+  gender                             GenderOptions?
+  landline_country_code              String?
+  landline_city_code                 String?
+  landline_number                    String?
+  date_of_birth                      DateTime?
+  father_name                        String?
+  spouse_prefixes                    Prefixes?
+  spouse_name                        String?
+  marital_status                     Maritalstatus?
+  number_of_children                 Int?
+  wedding_aniversary                 DateTime?
+  spouse_dob                         DateTime?
+  pan_card_no                        String?
+  aadhar_card_no                     String?
+  country_of_citizenship             Int?
+  country_of_residence               Int?
+  mother_tongue                      String?
+  name_of_poa                        String?
+  holder_poa                         Powerofattorney?
+  no_of_years_correspondence_address Int?
+  no_of_years_city                   Int?
+  have_you_owned_abode               Boolean?         @default(false)
+  if_owned_project_name              String?
+  assigned_to_employee_id            Int?
+  source_of_lead                     String?
+  lead_stage_id                      Int?
+  status                             CustomerStatus   @default(Active)
+  added_by_employee_id               Int?
+  created_at                         DateTime?        @default(now())
+  updated_at                         DateTime?
+  lead_assigned_date                 DateTime?
+
+  Leads_notes                    Leadsnotes[]
+  lead_address                   Leadsaddress[]
+  lead_profession                Leadsprofession[]
+  leads_activities               Leadsactivities[]
+  leads_file_manager             Leadsfilemanager[] @relation("LeadToFileManager")
+  country_of_citizenship_details Country?           @relation("CountryOfCitizenship", fields: [country_of_citizenship], references: [id])
+  country_of_residence_details   Country?           @relation("CountryOfResidence", fields: [country_of_residence], references: [id])
+  assigned_to                    Employees?         @relation("LeadAssignedTo", fields: [assigned_to_employee_id], references: [id])
+  stage_details                  Leadstages?        @relation("StageAssignedToLead", fields: [lead_stage_id], references: [id])
+  added_by_employee              Employees?         @relation("AddedByEmployee", fields: [added_by_employee_id], references: [id])
+
+  lead_transfers Leadtransfer[]
+
+  @@map("leads")
+}
+
+model Leadsprofession {
+  id                              Int       @id @default(autoincrement())
+  current_designation             String?
+  name_of_current_organization    String?
+  address_of_current_organization String?
+  no_of_years_work_experience     Float?
+  current_annual_income           Float?
+  lead_id                         Int?
+  created_at                      DateTime  @default(now())
+  updated_at                      DateTime?
+
+  Leads Leads? @relation(fields: [lead_id], references: [id])
+
+  @@map("leads_profession")
+}
+
+model Leadsaddress {
+  id           Int          @id @default(autoincrement())
+  lead_id      Int?
+  address_type AddressType?
+  address      String?
+  city         Int?
+  state        Int?
+  country      Int?
+  pincode      String?
+  created_at   DateTime     @default(now())
+  updated_at   DateTime?
+
+  lead_details    Leads?   @relation(fields: [lead_id], references: [id])
+  city_to_lead    Cities?  @relation("CityToLead", fields: [city], references: [id])
+  state_to_lead   States?  @relation("StateToLead", fields: [state], references: [id])
+  country_to_lead Country? @relation("CountryToLead", fields: [country], references: [id])
+
+  @@map("leads_address")
+}
+
+model Leadsactivities {
+  id                  Int        @id @default(autoincrement())
+  lead_id             Int?
+  employee_id         Int?
+  ca_message          String?
+  created_at          DateTime?  @default(now())
+  updated_at          DateTime?
+  color_code          String?
+  employee_short_name String?
+  employee_details    Employees? @relation(fields: [employee_id], references: [id])
+  lead_details        Leads?     @relation(fields: [lead_id], references: [id])
+
+  @@map("leads_activities")
+}
+
+model Leadsnotes {
+  id               Int        @id @default(autoincrement())
+  lead_id          Int?
+  employee_id      Int?
+  note_message     String?
+  created_at       DateTime   @default(now())
+  updated_at       DateTime?
+  lead_details     Leads?     @relation(fields: [lead_id], references: [id])
+  employee_details Employees? @relation(fields: [employee_id], references: [id])
+
+  @@map("leads_notes")
+}
+
+model Leadsfilemanager {
+  id               Int        @id @default(autoincrement())
+  uuid             String?    @unique
+  name             String?
+  file_icon_type   String?
+  file_type        String?
+  file_size        Int?
+  file_path        String?
+  file_url         String?
+  parent_id        Int?
+  lead_id          Int?
+  added_by         Int?
+  created_at       DateTime   @default(now())
+  updated_at       DateTime?
+  employee_details Employees? @relation(fields: [added_by], references: [id])
+  lead_details     Leads?     @relation("LeadToFileManager", fields: [lead_id], references: [id])
+
+  @@index([parent_id], name: "leadfilemanager_parent_id_index")
+  @@map("leads_file_manager")
+}
+
+model Saledeedtemplates {
+  id         Int       @id @default(autoincrement())
+  path       String?
+  file_url   String?
+  created_at DateTime  @default(now())
+  updated_at DateTime?
+
+  @@map("sale_deed_tempalte")
+}
+
+model Agreementtemplates {
+  id         Int       @id @default(autoincrement())
+  path       String?
+  file_url   String?
+  created_at DateTime  @default(now())
+  updated_at DateTime?
+
+  @@map("agreement_template")
+}
+
+model Leadstages {
+  id         Int       @id @default(autoincrement())
+  name       String?
+  order      Int?      @unique
+  created_at DateTime  @default(now())
+  updated_at DateTime?
+
+  leads Leads[] @relation("StageAssignedToLead")
+
+  @@map("lead_stages")
+}
+
+model Leadtransfer {
+  id               Int       @id @default(autoincrement())
+  from_employee_id Int?
+  to_employee_id   Int?
+  lead_id          Int?
+  transfered_by    Int?
+  created_at       DateTime? @default(now())
+  updated_at       DateTime?
+
+  from_employee          Employees? @relation("LeadTransferFrom", fields: [from_employee_id], references: [id])
+  to_employee            Employees? @relation("LeadTransferTo", fields: [to_employee_id], references: [id])
+  transfered_by_employee Employees? @relation("LeadTransferBy", fields: [transfered_by], references: [id])
+  lead                   Leads?     @relation(fields: [lead_id], references: [id])
+
+  @@map("lead_transfer")
+}
